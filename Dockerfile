@@ -175,7 +175,9 @@ RUN sed -i 's|http://archive.ubuntu.com|http://fr.archive.ubuntu.com|g' /etc/apt
     #              ROCm stack. Machines with full ROCm keep using it via /dev/kfd.
     #   Intel   -> NEO compute runtime for Arc and recent integrated graphics.
     mesa-opencl-icd \
-    intel-opencl-icd \
+    # NOTE: intel-opencl-icd is unavailable in Ubuntu 22.04 base repos.
+    #       If Intel OpenCL support is needed, install the appropriate Intel runtime separately.
+    #intel-opencl-icd \
     \
     # CPU OpenCL backend (last-resort fallback, always present)
     pocl-opencl-icd \
