@@ -308,13 +308,21 @@ fi
 # is kept in an overlay because it makes the container refuse to start on a host
 # without a GPU runtime, which would break every CPU-only install.
 COMPOSE_ARGS="-f $COMPOSE_FILE"
-if docker info --format '{{json .Runtimes}}' 2>/dev/null | grep -q nvidia \
-   || docker run --rm --gpus all ubuntu:22.04 true >/dev/null 2>&1; then
+GPU_RUNTIME_AVAILABLE=false
+if docker info --format '{{json .Runtimes}}' 2>/dev/null | grep -q nvidia; then
+    if docker run --rm --gpus all nvidia/cuda:11.0-base nvidia-smi -L >/dev/null 2>&1; then
+        GPU_RUNTIME_AVAILABLE=true
+    fi
+elif docker run --rm --gpus all ubuntu:22.04 true >/dev/null 2>&1; then
+    GPU_RUNTIME_AVAILABLE=true
+fi
+
+if [ "$GPU_RUNTIME_AVAILABLE" = true ]; then
     echo -e "${GREEN}GPU runtime detected. Enabling GPU passthrough for the toolbox.${RESET}"
     COMPOSE_ARGS="$COMPOSE_ARGS -f docker-compose.gpu.yml"
 else
-    echo -e "${YELLOW}No GPU runtime detected. The toolbox will run hashcat on CPU.${RESET}"
-    echo -e "${YELLOW}To enable it later, install the NVIDIA container toolkit and re-run:${RESET}"
+    echo -e "${YELLOW}No usable GPU runtime detected. The toolbox will run hashcat on CPU.${RESET}"
+    echo -e "${YELLOW}To enable GPU acceleration later, install the appropriate container runtime and re-run:${RESET}"
     echo -e "${YELLOW}  docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d${RESET}"
 fi
 
